@@ -67,62 +67,34 @@
     </div>
   </div>
 
-  <script src="/js/config.js"></script>
+    <script src="/js/config.js"></script>
   <script>
     let barChartInstance = null;
     let pieChartInstance = null;
-
-    async function ethCall(rpcUrl, to, data) {
-      const res = await fetch(rpcUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] })
-      });
-      const json = await res.json();
-      if (json.error) throw new Error(json.error.message);
-      return json.result;
-    }
-
-    function decodeString(hex, offsetBytes) {
-      const start = 2 + offsetBytes * 2;
-      const len = parseInt(hex.slice(start, start + 64), 16);
-      const strHex = hex.slice(start + 64, start + 64 + len * 2);
-      let out = '';
-      for (let i = 0; i < strHex.length; i += 2) {
-        out += String.fromCharCode(parseInt(strHex.slice(i, i + 2), 16));
-      }
-      return out;
-    }
 
     async function loadResults() {
       try {
         const artifact = await (await fetch('/build/contracts/Voting.json')).json();
         const addr = artifact.networks["11155111"].address;
-        const rpc = (typeof SEPOLIA_RPC !== 'undefined' && SEPOLIA_RPC)
-          ? SEPOLIA_RPC
-          : ("https://" + "publicnode.com");
+        const provider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        const contract = new ethers.Contract(addr, artifact.abi, provider);
 
-        const datesHex = await ethCall(rpc, addr, '0x733214a4');
-        const startTs = parseInt(datesHex.slice(2, 66), 16);
-        const endTs = parseInt(datesHex.slice(66, 130), 16);
-        document.getElementById('electionWindow').textContent =
-          `Voting Window: ${new Date(startTs * 1000).toDateString()} – ${new Date(endTs * 1000).toDateString()} (Sepolia)`;
+        const dates = await contract.getDates();
+        const start = new Date(Number(dates[0]) * 1000).toDateString();
+        const end = new Date(Number(dates[1]) * 1000).toDateString();
+        document.getElementById('electionWindow').textContent = `Voting Window: ${start} – ${end} (Sepolia)`;
 
-        const countHex = await ethCall(rpc, addr, '0x2630c1ba');
-        const count = parseInt(countHex, 16);
+        const count = Number(await contract.getCountCandidates());
         document.getElementById('totalCandidates').textContent = count;
 
         const names = [], parties = [], votes = [];
         let total = 0;
 
         for (let i = 1; i <= count; i++) {
-          const idHex = i.toString(16).padStart(64, '0');
-          const cHex = await ethCall(rpc, addr, '0x05288488' + idHex);
-          const nameOffset = parseInt(cHex.slice(66, 130), 16);
-          const partyOffset = parseInt(cHex.slice(130, 194), 16);
-          const v = parseInt(cHex.slice(194, 258), 16);
-          names.push(decodeString(cHex, nameOffset));
-          parties.push(decodeString(cHex, partyOffset));
+          const c = await contract.getCandidate(i);
+          const v = Number(c[3]);
+          names.push(c[1]);
+          parties.push(c[2]);
           votes.push(v);
           total += v;
         }
@@ -163,12 +135,13 @@
           options: { responsive: true }
         });
       } catch (err) {
-        console.error('Results load error:', err);
-        document.getElementById('electionWindow').textContent = 'Error: ' + err.message;
+        console.error('Results error:', err);
+        document.getElementById('electionWindow').textContent = 'Error: ' + (err.shortMessage || err.message);
       }
     }
 
     window.addEventListener('load', loadResults);
   </script>
+
 </body>
 </html>
