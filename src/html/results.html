@@ -1,3 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Election Results — Decentralized Voting</title>
+  <link rel="stylesheet" href="/css/modern.css">
+  <script src="/js/chart.js"></script>
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">Decentralized Voting</div>
+    <div class="nav-links">
+      <a href="javascript:history.back()">Back to Portal</a>
+      <a href="/results" class="active">Live Results</a>
+      <a href="/">Logout</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+        <div>
+          <h2 style="margin:0;">Live Election Results</h2>
+          <p id="electionWindow" class="subtitle" style="margin:4px 0 0;">Loading election schedule from Sepolia...</p>
+        </div>
+        <button class="btn" style="width:auto;" onclick="loadResults()">Refresh Tally</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:24px;">
+        <div class="status-bar" style="flex-direction:column; margin:0;">
+          <span style="font-size:0.8rem; color:#64748b;">TOTAL VOTES CAST</span>
+          <strong id="totalVotes" style="font-size:1.6rem;">0</strong>
+        </div>
+        <div class="status-bar" style="flex-direction:column; margin:0;">
+          <span style="font-size:0.8rem; color:#64748b;">CANDIDATES</span>
+          <strong id="totalCandidates" style="font-size:1.6rem;">0</strong>
+        </div>
+        <div class="status-bar" style="flex-direction:column; margin:0;">
+          <span style="font-size:0.8rem; color:#64748b;">CURRENT LEADER</span>
+          <strong id="leaderName" style="font-size:1.3rem;">—</strong>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:24px;">
+        <div>
+          <h4 style="margin-bottom:12px;">Votes by Candidate</h4>
+          <canvas id="barChart" height="220"></canvas>
+        </div>
+        <div>
+          <h4 style="margin-bottom:12px;">Vote Share (%)</h4>
+          <canvas id="pieChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; text-align:left;">
+        <thead>
+          <tr style="border-bottom:2px solid #e2e8f0; color:#64748b; font-size:0.85rem;">
+            <th style="padding:10px;">CANDIDATE</th>
+            <th style="padding:10px;">PARTY</th>
+            <th style="padding:10px;">VOTES</th>
+            <th style="padding:10px;">SHARE</th>
+          </tr>
+        </thead>
+        <tbody id="resultsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
   <script src="/js/config.js"></script>
   <script>
     let barChartInstance = null;
@@ -29,16 +98,16 @@
       try {
         const artifact = await (await fetch('/build/contracts/Voting.json')).json();
         const addr = artifact.networks["11155111"].address;
-        const rpc = (typeof SEPOLIA_RPC !== 'undefined' && SEPOLIA_RPC) ? SEPOLIA_RPC : ("https://" + "publicnode.com");
+        const rpc = (typeof SEPOLIA_RPC !== 'undefined' && SEPOLIA_RPC)
+          ? SEPOLIA_RPC
+          : ("https://" + "publicnode.com");
 
-        // getDates() -> selector 0x733214a4
         const datesHex = await ethCall(rpc, addr, '0x733214a4');
         const startTs = parseInt(datesHex.slice(2, 66), 16);
         const endTs = parseInt(datesHex.slice(66, 130), 16);
         document.getElementById('electionWindow').textContent =
           `Voting Window: ${new Date(startTs * 1000).toDateString()} – ${new Date(endTs * 1000).toDateString()} (Sepolia)`;
 
-        // getCountCandidates() -> selector 0x2630c1ba
         const countHex = await ethCall(rpc, addr, '0x2630c1ba');
         const count = parseInt(countHex, 16);
         document.getElementById('totalCandidates').textContent = count;
@@ -47,7 +116,6 @@
         let total = 0;
 
         for (let i = 1; i <= count; i++) {
-          // getCandidate(uint256) -> selector 0x05288488 + 32-byte padded ID
           const idHex = i.toString(16).padStart(64, '0');
           const cHex = await ethCall(rpc, addr, '0x05288488' + idHex);
           const nameOffset = parseInt(cHex.slice(66, 130), 16);
@@ -102,3 +170,5 @@
 
     window.addEventListener('load', loadResults);
   </script>
+</body>
+</html>
