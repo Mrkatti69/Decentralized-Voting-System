@@ -7,12 +7,8 @@ loginForm.addEventListener('submit', (event) => {
   const password = document.getElementById('password').value;
   const token = voter_id;
 
-  const headers = {
-    'method': "GET",
-    'Authorization': `Bearer ${token}`,
-  };
+    fetch(`${API_URL}/login?voter_id=${voter_id}&password=${password}`)
 
-  fetch(`${API_URL}/login?voter_id=${voter_id}&password=${password}`, { headers })
     .then(response => {
       if (response.ok) {
         return response.json();
