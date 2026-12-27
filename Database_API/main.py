@@ -28,7 +28,7 @@ app.add_middleware(
 
 # Connect to the MySQL database
 try:
-           cnx = mysql.connector.connect(
+    cnx = mysql.connector.connect(
         user=os.environ['MYSQL_USER'],
         password=os.environ['MYSQL_PASSWORD'],
         host=os.environ['MYSQL_HOST'],
@@ -37,6 +37,7 @@ try:
     )
     cursor = cnx.cursor()
 except mysql.connector.Error as err:
+
 
     if err.errno == errorcode.ER_ACCESS_DENIED_ERROR:
         print("Something is wrong with your user name or password")
