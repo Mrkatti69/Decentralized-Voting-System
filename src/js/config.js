@@ -1,1 +1,1 @@
-const API_URL = "https://" + "voting-backend-m8s2" + ".onrender.com";
+const API_URL = "https://" + "voting-backend-8lq8" + ".onrender.com"; 
