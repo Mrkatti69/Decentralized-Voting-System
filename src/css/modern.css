@@ -118,3 +118,10 @@ tr:hover { background: #f8fafc; }
 .wallet-bar { margin-top: 16px; font-size: 0.82rem; color: var(--muted); word-break: break-all; }
 .link-row { text-align: center; margin-top: 16px; font-size: 0.9rem; }
 .link-row a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+.container { max-width: 1000px; margin: 32px auto; padding: 0 20px; }
+.status-bar { background: #fff; padding: 14px 20px; border-radius: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.grid-2 .card, .container .card { max-width: 100%; }
+.btn-danger { background: #dc2626; }
+.btn-danger:hover { background: #b91c1c; }
