@@ -77,9 +77,7 @@
         const artifactRes = await fetch('/build/contracts/Voting.json');
         const artifact = await artifactRes.json();
         const contractAddress = artifact.networks["11155111"].address;
-
-       const provider = window.ethereum || new Web3.providers.HttpProvider("https://publicnode.com");
-        const web3 = new Web3(provider);
+	const web3 = new Web3(window.ethereum || "https://" + "publicnode.com");
         const contract = new web3.eth.Contract(artifact.abi, contractAddress);
 
         const dates = await contract.methods.getDates().call();
