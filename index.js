@@ -53,8 +53,8 @@ app.get('/js/jquery.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'node_modules/jquery/dist/jquery.min.js'));
 });
 
-app.get('/js/web3.js', (req, res) => {
-  res.sendFile(path.join(__dirname, 'node_modules/web3/dist/web3.min.js'));
+app.get('/js/config.js', (req, res) => {
+  res.sendFile(path.join(__dirname, 'src/js/config.js'));
 });
 
 
