@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Portal — Decentralized Voting</title>
+  <link rel="stylesheet" href="/css/modern.css">
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">Decentralized Voting — Admin</div>
+    <div class="nav-links">
+      <a href="#" class="active">Manage Election</a>
+      <a href="/results">Live Results</a>
+      <a href="/">Logout</a>
+    </div>
+  </div>
+
+  <div class="main-wrap">
+    <div class="card card-wide" style="max-width: 900px;">
+      <h2>Election Management</h2>
+      <p class="subtitle">Manage candidates, voting dates, and registered voters.</p>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 16px;">
+        <!-- Add Candidate -->
+        <div class="stat-box" style="padding: 20px;">
+          <h3 style="margin-bottom: 12px; font-size: 1.05rem;">Add Candidate</h3>
+          <div class="form-group">
+            <label for="name">Candidate Name</label>
+            <input id="name" type="text" placeholder="e.g. Rahul" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="party">Political Party</label>
+            <input id="party" type="text" placeholder="e.g. Independent" autocomplete="off">
+          </div>
+          <button id="addCandidate" class="btn">Add Candidate</button>
+        </div>
+
+        <!-- Define Voting Dates -->
+        <div class="stat-box" style="padding: 20px;">
+          <h3 style="margin-bottom: 12px; font-size: 1.05rem;">Define Voting Dates</h3>
+          <div class="form-group">
+            <label for="startDate">Start Date</label>
+            <input id="startDate" type="date">
+          </div>
+          <div class="form-group">
+            <label for="endDate">End Date</label>
+            <input id="endDate" type="date">
+          </div>
+          <button id="addDate" class="btn btn-success">Set Voting Window</button>
+        </div>
+
+        <!-- Delete Voter -->
+        <div class="stat-box" style="padding: 20px;">
+          <h3 style="margin-bottom: 12px; font-size: 1.05rem;">Remove Voter (MySQL)</h3>
+          <div class="form-group">
+            <label for="delVoterId">Voter ID to Delete</label>
+            <input id="delVoterId" type="text" placeholder="e.g. voter2" autocomplete="off">
+          </div>
+          <button class="btn" style="background:#dc2626;" onclick="deleteVoter()">Delete Voter</button>
+          <p id="delVoterMsg" style="margin-top: 10px; font-size: 0.85rem; font-weight: 600;"></p>
+        </div>
+      </div>
+
+      <!-- Active Candidates List with Delete Button -->
+      <h3 style="margin-top: 28px; font-size: 1.1rem;">Active Candidates on Blockchain</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Party</th>
+            <th>Votes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="adminCandidateList"></tbody>
+      </table>
+
+      <div class="wallet-bar" id="accountAddress">Your Account: Connecting...</div>
+    </div>
+  </div>
+
+  <script>
+    async function deleteVoter() {
+      const voterId = encodeURIComponent(document.getElementById('delVoterId').value.trim());
+      const msgEl = document.getElementById('delVoterMsg');
+      if (!voterId) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = 'Enter a Voter ID first.';
+        return;
+      }
+      try {
+        const res = await fetch("http://localhost:8000/delete_voter?voter_id=" + voterId);
+        const data = await res.json();
+        if (res.ok) {
+          msgEl.style.color = '#16a34a';
+          msgEl.textContent = data.message;
+          document.getElementById('delVoterId').value = '';
+        } else {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = data.detail || 'Delete failed.';
+        }
+      } catch (err) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = 'Cannot reach FastAPI server.';
+      }
+    }
+  </script>
+  <script src="/js/jquery.js"></script>
+  <script src="../dist/app.bundle.js" type="module"></script>
+</body>
+</html>

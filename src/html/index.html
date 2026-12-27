@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voter Portal — Decentralized Voting</title>
+  <link rel="stylesheet" href="/css/modern.css">
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">Decentralized Voting</div>
+    <div class="nav-links">
+      <a href="#" class="active">Cast Vote</a>
+      <a href="/results">Live Results</a>
+      <a href="/">Logout</a>
+    </div>
+  </div>
+
+  <div class="main-wrap">
+    <div class="card card-wide" style="max-width:680px;">
+      <span class="pill" id="dates">Loading voting dates...</span>
+      <h2>Cast Your Ballot</h2>
+      <p class="subtitle">Select one candidate below and confirm the transaction in MetaMask.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>Party</th>
+            <th>Total Votes</th>
+          </tr>
+        </thead>
+        <tbody id="boxCandidate"></tbody>
+      </table>
+
+      <button id="voteButton" class="btn btn-success" onclick="App.vote()" disabled>Submit Vote</button>
+      <div id="msg" style="margin-top:12px; font-weight:600; color:#16a34a;"></div>
+      <div class="wallet-bar" id="accountAddress">Your Account: Connecting...</div>
+    </div>
+  </div>
+
+ <script src="/js/jquery.js"></script>
+  <script src="../dist/app.bundle.js" type="module"></script>
+</body>
+</html>

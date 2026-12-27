@@ -1,0 +1,6 @@
+node_modules
+package-lock.json
+.env
+Database_API/.env
+Database_API/__pycache__/
+*.log
