@@ -35,7 +35,7 @@ try:
         port=int(os.environ.get('MYSQL_PORT', 3306)),
         database=os.environ['MYSQL_DB'],
     )
-    cursor = cnx.cursor()
+   cursor = cnx.cursor()
 except mysql.connector.Error as err:
 
 
