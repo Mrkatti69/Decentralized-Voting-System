@@ -6,7 +6,7 @@
   <title>Live Election Results — Decentralized Voting</title>
   <link rel="stylesheet" href="/css/modern.css">
   <script src="/js/chart.js"></script>
-
+  <script src="/js/web3.js"></script>
 </head>
 <body>
   <div class="navbar">
@@ -18,49 +18,49 @@
     </div>
   </div>
 
-  <div class="main-wrap">
-    <div class="card card-wide">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div class="container">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
         <div>
-          <h2>Live Election Results</h2>
-          <p class="subtitle" id="electionPeriod">Loading election schedule from blockchain...</p>
+          <h2 style="margin:0;">Live Election Results</h2>
+          <p id="electionWindow" class="subtitle" style="margin:4px 0 0;">Loading election schedule from Sepolia...</p>
         </div>
-        <button class="btn" style="width:auto; padding:10px 18px;" onclick="window.location.reload()">Refresh Tally</button>
+        <button class="btn" style="width:auto;" onclick="loadResults()">Refresh Tally</button>
       </div>
 
-      <div class="stats-row">
-        <div class="stat-box">
-          <div class="label">TOTAL VOTES CAST</div>
-          <div class="val" id="totalVotes">0</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:24px;">
+        <div class="status-bar" style="flex-direction:column; margin:0;">
+          <span style="font-size:0.8rem; color:#64748b;">TOTAL VOTES CAST</span>
+          <strong id="totalVotes" style="font-size:1.6rem;">0</strong>
         </div>
-        <div class="stat-box">
-          <div class="label">CANDIDATES</div>
-          <div class="val" id="totalCandidates">0</div>
+        <div class="status-bar" style="flex-direction:column; margin:0;">
+          <span style="font-size:0.8rem; color:#64748b;">CANDIDATES</span>
+          <strong id="totalCandidates" style="font-size:1.6rem;">0</strong>
         </div>
-        <div class="stat-box">
-          <div class="label">CURRENT LEADER</div>
-          <div class="val" id="leadingCandidate">—</div>
-        </div>
-      </div>
-
-      <div class="charts-grid">
-        <div class="chart-box">
-          <h4 style="margin-bottom:10px; font-size:0.95rem;">Votes by Candidate</h4>
-          <canvas id="barChart"></canvas>
-        </div>
-        <div class="chart-box">
-          <h4 style="margin-bottom:10px; font-size:0.95rem;">Vote Share (%)</h4>
-          <canvas id="pieChart"></canvas>
+        <div class="status-bar" style="flex-direction:column; margin:0;">
+          <span style="font-size:0.8rem; color:#64748b;">CURRENT LEADER</span>
+          <strong id="leaderName" style="font-size:1.3rem;">—</strong>
         </div>
       </div>
 
-      <table style="margin-top:24px;">
+      <div class="grid-2" style="margin-bottom:24px;">
+        <div>
+          <h4 style="margin-bottom:12px;">Votes by Candidate</h4>
+          <canvas id="barChart" height="220"></canvas>
+        </div>
+        <div>
+          <h4 style="margin-bottom:12px;">Vote Share (%)</h4>
+          <canvas id="pieChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; text-align:left;">
         <thead>
-          <tr>
-            <th>Candidate</th>
-            <th>Party</th>
-            <th>Votes</th>
-            <th>Share</th>
+          <tr style="border-bottom:2px solid #e2e8f0; color:#64748b; font-size:0.85rem;">
+            <th style="padding:10px;">CANDIDATE</th>
+            <th style="padding:10px;">PARTY</th>
+            <th style="padding:10px;">VOTES</th>
+            <th style="padding:10px;">SHARE</th>
           </tr>
         </thead>
         <tbody id="resultsTable"></tbody>
@@ -68,67 +68,86 @@
     </div>
   </div>
 
-<script src="/js/web3.js"></script>
   <script>
+    let barChartInstance = null;
+    let pieChartInstance = null;
+
     async function loadResults() {
-      const provider = window.ethereum || new Web3.providers.HttpProvider("http://127.0.0.1:7545");
-      const web3 = new Web3(provider);
-      const res = await fetch('/build/contracts/Voting.json');
-      const artifact = await res.json();
-      const netId = await web3.eth.net.getId();
-      const deployed = artifact.networks[netId] || Object.values(artifact.networks)[0];
-      const contract = new web3.eth.Contract(artifact.abi, deployed.address);
+      try {
+        const artifactRes = await fetch('/build/contracts/Voting.json');
+        const artifact = await artifactRes.json();
+        const contractAddress = artifact.networks["11155111"].address;
 
-      const dates = await contract.methods.getDates().call();
-      if (Number(dates[0]) > 0) {
-        const s = new Date(Number(dates[0]) * 1000).toDateString();
-        const e = new Date(Number(dates[1]) * 1000).toDateString();
-        document.getElementById('electionPeriod').textContent = `Voting Window: ${s} — ${e}`;
-      }
+        const provider = new Web3.providers.HttpProvider("https://publicnode.com");
+        const web3 = new Web3(provider);
+        const contract = new web3.eth.Contract(artifact.abi, contractAddress);
 
-      const count = Number(await contract.methods.getCountCandidates().call());
-      document.getElementById('totalCandidates').textContent = count;
+        const dates = await contract.methods.getDates().call();
+        const start = new Date(Number(dates[0]) * 1000).toDateString();
+        const end = new Date(Number(dates[1]) * 1000).toDateString();
+        document.getElementById('electionWindow').textContent = `Voting Window: ${start} – ${end} (Sepolia Testnet)`;
 
-              const candidates = [];
+        const count = Number(await contract.methods.getCountCandidates().call());
+        document.getElementById('totalCandidates').textContent = count;
+
+        const names = [], parties = [], votes = [];
+        let total = 0;
+
         for (let i = 1; i <= count; i++) {
           const c = await contract.methods.getCandidate(i).call();
-          if (!c[4]) {
-            candidates.push({ name: c[1], party: c[2], votes: Number(c[3]) });
-          }
+          const v = Number(c[3]);
+          names.push(c[1]);
+          parties.push(c[2]);
+          votes.push(v);
+          total += v;
         }
-        document.getElementById('totalCandidates').textContent = candidates.length;
 
+        document.getElementById('totalVotes').textContent = total;
 
-      const totalVotes = candidates.reduce((sum, c) => sum + c.votes, 0);
-      document.getElementById('totalVotes').textContent = totalVotes;
+        let leader = "—";
+        if (votes.length > 0 && Math.max(...votes) > 0) {
+          const maxIdx = votes.indexOf(Math.max(...votes));
+          leader = `${names[maxIdx]} (${parties[maxIdx]})`;
+        } else if (names.length > 0) {
+          leader = "Awaiting first vote";
+        }
+        document.getElementById('leaderName').textContent = leader;
 
-      const sorted = [...candidates].sort((a, b) => b.votes - a.votes);
-      document.getElementById('leadingCandidate').textContent =
-        sorted.length && sorted[0].votes > 0 ? `${sorted[0].name} (${sorted[0].party})` : 'No votes yet';
+        const tbody = document.getElementById('resultsTable');
+        tbody.innerHTML = '';
+        names.forEach((name, idx) => {
+          const pct = total > 0 ? ((votes[idx] / total) * 100).toFixed(1) : '0.0';
+          tbody.innerHTML += `
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:12px 10px; font-weight:600;">${name}</td>
+              <td style="padding:12px 10px;">${parties[idx]}</td>
+              <td style="padding:12px 10px; font-weight:700;">${votes[idx]}</td>
+              <td style="padding:12px 10px;">${pct}%</td>
+            </tr>`;
+        });
 
-      const tbody = document.getElementById('resultsTable');
-      tbody.innerHTML = sorted.map(c => {
-        const pct = totalVotes > 0 ? ((c.votes / totalVotes) * 100).toFixed(1) : '0.0';
-        return `<tr><td><strong>${c.name}</strong></td><td>${c.party}</td><td>${c.votes}</td><td>${pct}%</td></tr>`;
-      }).join('');
+        const colors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed'];
+        if (barChartInstance) barChartInstance.destroy();
+        if (pieChartInstance) pieChartInstance.destroy();
 
-      const labels = candidates.map(c => `${c.name} (${c.party})`);
-      const values = candidates.map(c => c.votes);
-      const colors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#8b5cf6', '#06b6d4'];
+        barChartInstance = new Chart(document.getElementById('barChart'), {
+          type: 'bar',
+          data: { labels: names, datasets: [{ label: 'Votes', data: votes, backgroundColor: colors }] },
+          options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
 
-      new Chart(document.getElementById('barChart'), {
-        type: 'bar',
-        data: { labels, datasets: [{ label: 'Votes', data: values, backgroundColor: colors, borderRadius: 6 }] },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-      });
-
-      new Chart(document.getElementById('pieChart'), {
-        type: 'doughnut',
-        data: { labels, datasets: [{ data: values, backgroundColor: colors }] },
-        options: { plugins: { legend: { position: 'bottom' } } }
-      });
+        pieChartInstance = new Chart(document.getElementById('pieChart'), {
+          type: 'doughnut',
+          data: { labels: names, datasets: [{ data: total > 0 ? votes : names.map(() => 1), backgroundColor: colors }] },
+          options: { responsive: true }
+        });
+      } catch (err) {
+        console.error('Failed to load Sepolia results:', err);
+        document.getElementById('electionWindow').textContent = 'Error reading Sepolia contract. Check console.';
+      }
     }
-    loadResults();
+
+    window.addEventListener('load', loadResults);
   </script>
 </body>
 </html>
